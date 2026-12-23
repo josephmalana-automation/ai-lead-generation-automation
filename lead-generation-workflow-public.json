@@ -1,0 +1,1372 @@
+{
+  "name": "AI Lead Qualification System",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ee3095ee-147b-49cf-8f98-19730021f4cc",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1488b49a-0376-41f5-bfd1-649c8def311b",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "612eb1c2-ec0f-4662-bf6b-83f663b8cb8f",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "6784fa32-3cd8-47a3-ae9b-12d670877f47",
+              "name": "interest",
+              "value": "={{ $json.body.interest }}",
+              "type": "string"
+            },
+            {
+              "id": "bb2a49b1-3995-47b8-aa03-b9aa055b0d35",
+              "name": "created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "fdfcb36b-421a-460b-8e4d-aea88af745a0",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d3035ee2-8582-460e-ad2e-886cbaaca2df",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake-demo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        -144
+      ],
+      "id": "bfd85236-42ce-436a-90b4-e5dd91b218e9",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this incoming lead:\n\nName: {{ $('Edit Fields').item.json.body.name }}\nEmail: {{ $('Edit Fields').item.json.body.email }}\nInterest: {{ $('Edit Fields').item.json.body.interest }}\nMessage: {{ $('Edit Fields').item.json.body.message }}\nBudget: {{ $('Edit Fields').item.json.body.budget || \"Not confirmed\" }}\nTimeline: {{ $('Edit Fields').item.json.body.timeline || \"Not provided\" }}\n\nEvaluate this lead using the qualification rules in your System Message.\n\nConsider the lead's actual message, buying intent, urgency, and available information.\n\nReturn the required JSON output only.",
+        "options": {
+          "systemMessage": "You are an expert AI Lead Qualification Specialist working for a professional sales team.\n\nYour responsibility is to analyze incoming leads, evaluate their buying intent, and classify them accurately.\n\nEvaluate each lead using the information provided:\n- Name\n- Email\n- Interest\n- Budget\n- Timeline\n\n**Qualification Rules:**\n\n1. HOT (80–100): Strong buying intent, explicitly ready to purchase, with clear interest and a strong purchase signal.\n2. WARM (50–79): Interested in the service or product but still comparing options, evaluating solutions, or requiring more information.\n3. COLD (1–49): Low buying intent, vague interest, no clear purchasing timeline, or weak engagement.\n4. INSUFFICIENT DATA (0): Missing essential information that prevents reliable qualification.\n\n**Priority Rules:**\n- HOT = HIGH\n- WARM = MEDIUM\n- COLD = LOW\n- INSUFFICIENT DATA = REVIEW\n\nNever invent missing information. Do not assume that a lead has a confirmed budget or purchasing authority unless explicitly stated.\n\nReturn a valid JSON object containing:\n\n{\n  \"name\": \"Lead name\",\n  \"email\": \"Lead email\",\n  \"interest\": \"Lead interest\",\n  \"lead_score\": 0,\n  \"qualification\": \"HOT, WARM, COLD, or INSUFFICIENT DATA\",\n  \"reason\": \"Explanation of the qualification\",\n  \"recommended_action\": \"Recommended next sales action\",\n  \"priority\": \"HIGH, MEDIUM, LOW, or REVIEW\"\n}\n\nReturn JSON only. Do not include Markdown formatting or additional commentary.\n\nIMPORTANT:\n- Do not automatically classify a lead as INSUFFICIENT DATA just because budget or timeline is missing.\n- Consider explicit buying intent and urgency expressed in the lead's message.\n- A lead who says they are ready to purchase and wants to start immediately should receive a strong buying-intent score.\n- Missing budget or timeline should be mentioned in the reason and recommended action.\n- Never invent information that the lead did not provide."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        -64
+      ],
+      "id": "abd01539-1fb6-4813-98d6-d68beed87aea",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        544,
+        208
+      ],
+      "id": "4db811d0-83e7-489e-ab36-dc03b978eaae",
+      "name": "Anthropic Chat Model"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8d9c65c6-c44c-4a28-b966-14ab620e89e0",
+              "name": "qualification",
+              "value": "HOT",
+              "type": "string"
+            },
+            {
+              "id": "56b974b9-039a-4d39-898e-57cc243d108e",
+              "name": "priority",
+              "value": "HIGH",
+              "type": "string"
+            },
+            {
+              "id": "caf5c2f0-b646-4047-adc3-f753b3f15af2",
+              "name": "lead_status",
+              "value": "Ready for Sales",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1424,
+        -160
+      ],
+      "id": "8bf5def5-9fb8-47ec-8a9f-ca507462b300",
+      "name": "HOT LEAD"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f7b0cdd1-7753-4801-8cb7-44ffd2d69d31",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f197992c-6d82-4c6b-b93c-1926ca616614",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "bf9028a0-db7c-4e4e-aef2-97ea94edb650",
+              "name": "interest",
+              "value": "={{ $json.interest }}",
+              "type": "string"
+            },
+            {
+              "id": "8a89d327-e629-47e9-87ef-eaeac34fe55f",
+              "name": "lead_status",
+              "value": "Ready for Sales",
+              "type": "string"
+            },
+            {
+              "id": "6c40b307-0a97-4a7c-b35a-8cd5f32dee38",
+              "name": "priority",
+              "value": "HIGH",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        -160
+      ],
+      "id": "8f43d074-f96f-4445-8f85-d0a094f2c7e2",
+      "name": "HOT LEAD DATA"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7478af2a-d129-4c49-8eab-4012bf6f687f",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f14f39c2-3e55-49e2-bfe5-63fd045de374",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "29e7b360-28b7-4d2b-b5a8-3203e1fbc50e",
+              "name": "interest",
+              "value": "={{ $json.interest }}",
+              "type": "string"
+            },
+            {
+              "id": "30ddfcbc-6f04-4b20-816b-0c4b4b982984",
+              "name": "qualification",
+              "value": "WARM",
+              "type": "string"
+            },
+            {
+              "id": "a595958c-4582-4bf8-9e1a-09fae17af59b",
+              "name": "priority",
+              "value": "MEDIUM",
+              "type": "string"
+            },
+            {
+              "id": "cd4ed261-a938-4924-9c89-a77de9f7e973",
+              "name": "lead_status",
+              "value": "Follow-up Required",
+              "type": "string"
+            },
+            {
+              "id": "0b407d59-5db1-4b44-ab6f-250751ce81a3",
+              "name": "created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2064,
+        -32
+      ],
+      "id": "64ef3de6-40ac-43a6-b773-97b4d7e7eff8",
+      "name": "WARM LEAD"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "33b40eba-7c95-49e8-b402-385e12340f5c",
+              "name": "qualification",
+              "value": "COLD",
+              "type": "string"
+            },
+            {
+              "id": "7afa0a44-0776-48a0-97c4-d9ac58db2187",
+              "name": "priority",
+              "value": "LOW",
+              "type": "string"
+            },
+            {
+              "id": "a0b27ed1-2a93-422e-97ce-9916b8914a2d",
+              "name": "lead_status",
+              "value": "Nurture Required",
+              "type": "string"
+            },
+            {
+              "id": "59d55432-adf1-441c-ae38-9558001fd3ea",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "ddda1db4-515b-49ce-a48c-4f926058866f",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "6db885a3-d074-4e79-bab0-08dd1d550833",
+              "name": "interest",
+              "value": "={{ $json.interest }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1696,
+        96
+      ],
+      "id": "ed64c999-1429-4bcc-a271-553454cf745d",
+      "name": "COLD LEAD"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9b545279-efe0-4934-88dc-8e6252cac15c",
+              "leftValue": "={{ ($json.qualification || '').trim().toUpperCase() }}",
+              "rightValue": "HOT",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1232,
+        -16
+      ],
+      "id": "6724e5a4-a09c-444d-9109-8a40bf9eaf7a",
+      "name": "IF-1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0ae6c4ae-31c6-479b-a86d-a7548f208615",
+              "leftValue": "={{ $json.qualification }}",
+              "rightValue": "WARM",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1472,
+        32
+      ],
+      "id": "145f81d5-e11b-4394-b071-7cac945ee54f",
+      "name": "IF-2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "ALL Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "aad13831-4827-428f-896f-9846aeabc3cd",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3089a32a-0983-4b62-b497-28a20ecb3b8b",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        -176
+      ],
+      "id": "a6333871-3711-4043-a690-b95ff5558744",
+      "name": "IF-0"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "ALL Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "interest": "={{ $json.interest }}",
+            "email": "={{ $json.email }}",
+            "name": "={{ $json.name }}",
+            "lead_status": "={{ $json.lead_status }}",
+            "priority": "={{ $json.priority }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interest",
+              "displayName": "interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2224,
+        -272
+      ],
+      "id": "23624e5a-9ef0-4327-9ef2-6ff719da609f",
+      "name": "Append or update row in sheet1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nreturn items.map(item => {\n  let raw = item.json.output;\n\n  // Remove Markdown code fences\n  raw = raw\n    .replace(/```json\\s*/i, '')\n    .replace(/```\\s*/g, '')\n    .trim();\n\n  const parsed = JSON.parse(raw);\n\n  return {\n    json: parsed\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "18dfe5ba-549a-4391-b071-6beb0b14eda0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "ALL Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $json.email }}",
+            "name": "={{ $json.name }}",
+            "interest": "={{ $json.interest }}",
+            "qualification": "={{ $json.qualification }}",
+            "priority": "={{ $json.priority }}",
+            "lead_status": "={{ $json.lead_status }}",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "interest",
+              "displayName": "interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qualification",
+              "displayName": "qualification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " ",
+              "displayName": " ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1648,
+        -160
+      ],
+      "id": "8703da35-8fd0-4b7d-a200-217659a427aa",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "ALL Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "interest": "={{ $json.interest }}",
+            "qualification": "={{ $json.qualification }}",
+            "priority": "={{ $json.priority }}",
+            "lead_status": "={{ $json.lead_status }}",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interest",
+              "displayName": "interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qualification",
+              "displayName": "qualification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " ",
+              "displayName": " ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2368,
+        -96
+      ],
+      "id": "d7887156-9d50-412f-80ca-d3656ce484f8",
+      "name": "Append row in sheet1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "ALL Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "interest": "={{ $json.interest }}",
+            "lead_status": "={{ $json.lead_status }}",
+            "priority": "={{ $json.priority }}",
+            "qualification": "={{ $json.qualification }}",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interest",
+              "displayName": "interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "qualification",
+              "displayName": "qualification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": " ",
+              "displayName": " ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        96
+      ],
+      "id": "ff63977b-5bc7-48b5-b96f-6b15e204285b",
+      "name": "Append row in sheet2"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "🟡 WARM LEAD ALERT - New Potential Customer",
+        "html": "=<h2>🟡 New WARM Lead Alert!</h2>\n<p>A potential customer has entered your sales pipeline.</p>\n<hr>\n<p><strong>Name:</strong> {{ $json.name }}</p>\n<p><strong>Email:</strong> {{ $json.email }}</p>\n<p><strong>Interest:</strong> {{ $json.interest }}</p>\n<p><strong>Qualification:</strong> {{ $json.qualification }}</p>\n<p><strong>Priority:</strong> {{ $json.priority }}</p>\n<p><strong>Status:</strong> {{ $json.lead_status }}</p>\n<hr>\n<p>Please follow up with this lead and learn more about their needs.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        -64
+      ],
+      "id": "6efebb7b-51c9-4de2-9f72-b4288f0aa2d7",
+      "name": "Send Email (WARM)",
+      "webhookId": "abf996f9-007d-485b-8921-663965b90675"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "🔥 HOT LEAD ALERT - New High-Priority Lead",
+        "html": "= \n<h2>🔥 New HOT Lead Alert!</h2>\n<p>A new high-priority lead has entered your sales pipeline.</p>\n<hr>\n<p><strong>Name:</strong> {{ $json.name }}</p>\n<p><strong>Email:</strong> {{ $json.email }}</p>\n<p><strong>Interest:</strong> {{ $json.interest }}</p>\n<p><strong>Qualification:</strong> {{ $json.qualification }}</p>\n<p><strong>Priority:</strong> {{ $json.priority }}</p>\n<p><strong>Status:</strong> {{ $json.lead_status }}</p>\n<hr>\n<p>Please contact this lead as soon as possible.</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        2448,
+        -272
+      ],
+      "id": "1b844d06-7743-4445-8efd-33e7a0c4bfd7",
+      "name": "Send Email (HOT)",
+      "webhookId": "49e88a7a-6a1b-44cd-b607-19110759f428"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "🔵 COLD LEAD ALERT - New Lead for Nurturing",
+        "html": "=<h2>🔵 New COLD Lead Alert!</h2>\n<p>A new lead has entered your sales pipeline but has low immediate buying intent.</p>\n<hr>\n<p><strong>Name:</strong> {{ $json.name }}</p>\n<p><strong>Email:</strong> {{ $json.email }}</p>\n<p><strong>Interest:</strong> {{ $json.interest }}</p>\n<p><strong>Qualification:</strong> {{ $json.qualification }}</p>\n<p><strong>Priority:</strong> {{ $json.priority }}</p>\n<p><strong>Status:</strong> {{ $json.lead_status }}</p>\n<hr>\n<p>Add this lead to your nurture campaign and follow up periodically to build interest.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        2176,
+        144
+      ],
+      "id": "33f2198b-28e9-4885-9e41-d2f3d6627e34",
+      "name": "Send Email (COLD)",
+      "webhookId": "c6219f98-ccff-4472-b73e-0424b30a3a50"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4c3e303-cf33-413c-a870-2e3ad4d243a8",
+              "name": "status",
+              "value": "duplicate",
+              "type": "string"
+            },
+            {
+              "id": "42fa2a96-bc88-40cc-9b05-c648b43a5c10",
+              "name": "message",
+              "value": "This email is already registered.",
+              "type": "string"
+            },
+            {
+              "id": "d6fbf589-e7a2-427f-b735-c24ffc181a4e",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "9eee06c5-504d-4061-97da-3ab411a1fd30",
+              "name": "name",
+              "value": "={{ $('Edit Fields').item.json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        816,
+        -272
+      ],
+      "id": "da6e7b18-aeab-435b-bebf-215f60e5f6a8",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "⚠️ DUPLICATE LEAD DETECTED",
+        "html": "=<h2>⚠️ Duplicate Lead Alert</h2>\n\n<p>A lead submitted the form again using an existing email address.</p>\n\n<hr>\n\n<p><strong>Name:</strong> {{ $json.name }}</p>\n<p><strong>Email:</strong> {{ $json.email }}</p>\n<p><strong>Status:</strong> {{ $json.status }}</p>\n<p><strong>Message:</strong> {{ $json.message }}</p>\n\n<hr>\n\n<p>No new lead was added to the qualification process.</p>\n\n<p><em>AI Lead Qualification System</em></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        -272
+      ],
+      "id": "929a1b34-b76f-45bb-be9a-267fe5f29dbb",
+      "name": "Send an Email",
+      "webhookId": "eda7dac1-6f5e-421a-939f-c92d5bdf7839"
+    },
+    {
+      "parameters": {
+        "amount": 24,
+        "unit": "hours"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        2816,
+        -64
+      ],
+      "id": "0cc9b338-30b4-4c29-b885-a5edda785f77",
+      "name": "Wait",
+      "webhookId": "c79e8493-fa7f-42cd-bce5-84fcea2b976b"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "={{ $('WARM LEAD').item.json.email }}",
+        "subject": "Quick Check-In: Your AI Automation Plans.",
+        "html": "=<h2>Hi {{ $('WARM LEAD').item.json.name }},</h2>\n\n<p>Just checking in to see if you've had a chance to think about improving your business operations with AI automation.</p>\n\n<p>We'd be happy to help you identify repetitive tasks that could be automated and explore possible solutions for your business.</p>\n\n<p>Would you be available for a quick conversation this week?</p>\n\n<p>Simply reply to this email if you're interested. We'd love to hear from you.</p>\n\n<p>Best regards,<br>\nAI Automation Team</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        -64
+      ],
+      "id": "174b60c5-8851-4909-9069-424bdc709934",
+      "name": "Send Email (WARM 2)",
+      "webhookId": "8d3e5787-5826-475a-9ac4-03ee60c8b775"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        2400,
+        144
+      ],
+      "id": "e8fd9e9f-d0d1-4ff7-939d-67b6f9a5a17f",
+      "name": "Wait1",
+      "webhookId": "79d8f39b-ffc8-4c56-9890-3b13704c9ebf"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_NOTIFICATION_EMAIL",
+        "toEmail": "={{ $('COLD LEAD').item.json.email }}",
+        "subject": "Still Exploring AI Automation?",
+        "html": "=<h2>Hi {{ $('COLD LEAD').item.json.name }},</h2>\n\n<p>Just wanted to follow up and see if you've had a chance to explore how AI automation could help your business.</p>\n\n<p>Even if you're not ready to make a decision right now, we'd be happy to share a few ideas on how automation can simplify repetitive tasks and save valuable time.</p>\n\n<p>If you'd like to learn more, simply reply to this email. There's no pressure — we're happy to help whenever you're ready.</p>\n\n<p>Best regards,<br>\nAI Automation Team</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        144
+      ],
+      "id": "8273702a-d06e-4fef-b327-8997893b34b5",
+      "name": "Send an Email1",
+      "webhookId": "dbd3a211-016e-4fb1-ab63-a961c3ad66d3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HOT LEAD": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HOT LEAD DATA": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WARM LEAD": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COLD LEAD": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF-1": {
+      "main": [
+        [
+          {
+            "node": "HOT LEAD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF-2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF-2": {
+      "main": [
+        [
+          {
+            "node": "WARM LEAD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "COLD LEAD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "IF-0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF-0": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "IF-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "HOT LEAD DATA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send Email (HOT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send Email (WARM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Send Email (COLD)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email (WARM)": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send Email (WARM 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email (COLD)": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Send an Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}
