@@ -16,6 +16,21 @@ The system uses AI to evaluate lead information and automatically routes prospec
 
 ![Workflow Overview](screenshots/workflow-overview.png)
 
+## Project Demo
+
+Watch the complete demonstration of the AI Lead Generation & Qualification Automation system.
+
+[▶ Watch the Project Demo](https://youtu.be/99Tn6-q8Ngo)
+
+The demonstration covers:
+
+- Automated lead intake through webhooks.
+- AI-powered lead qualification using Claude.
+- HOT, WARM, and COLD lead classification.
+- Conditional workflow routing.
+- Google Sheets integration.
+- Automated email notifications.
+
 ## Key Features
 
 - **Automated Lead Intake** — Receives incoming leads through webhooks.
